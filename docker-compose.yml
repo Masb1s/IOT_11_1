@@ -1,0 +1,51 @@
+version: "3.8"
+
+services:
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: mqtt-broker
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+      - mosquitto_data:/mosquitto/data
+    restart: unless-stopped
+
+  emulator:
+    build: ./emulator
+    container_name: bus-emulator
+    depends_on:
+      - mosquitto
+    environment:
+      - BROKER=mosquitto
+      - PORT=1883
+      - STOPS_FILE=/data/stops.txt
+    volumes:
+      - ./data:/data:ro
+    restart: unless-stopped
+
+  processor:
+    build: ./processor
+    container_name: eta-processor
+    depends_on:
+      - mosquitto
+    environment:
+      - BROKER=mosquitto
+      - PORT=1883
+      - STOPS_FILE=/data/stops.txt
+    volumes:
+      - ./data:/data:ro
+    restart: unless-stopped
+
+  monitor:
+    build: ./monitor
+    container_name: mqtt-monitor
+    depends_on:
+      - mosquitto
+    environment:
+      - BROKER=mosquitto
+      - PORT=1883
+    restart: unless-stopped
+
+volumes:
+  mosquitto_data:
